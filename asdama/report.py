@@ -40,7 +40,8 @@ def print_error(path: Path, err: str | Exception) -> None:
 def print_result(r: Result, debug: bool = False) -> None:
     title, color = title_for(r)
     console.print()
-    console.print(Panel.fit(f"[bold {color}]{title}[/]", subtitle=f"{Path(r.query).name} · {r.seconds:.1f} с"))
+    console.print(f"[dim]Фото запроса: {Path(r.query).name} · поиск {r.seconds:.1f} с[/]")
+    console.print(Panel.fit(f"[bold {color}]{title}[/]"))
     for i, c in enumerate(r.candidates, 1):
         prefix = "" if r.status == FOUND or len(r.candidates) == 1 else f"Вариант {i}. "
         console.print(f"[bold]{prefix}{c.name}[/]")
