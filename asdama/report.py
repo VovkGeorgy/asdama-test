@@ -25,12 +25,24 @@ TITLES = {
 }
 
 
+def title_for(r: Result) -> tuple[str, str]:
+    """Заголовок ответа. Один неуверенный кандидат — не «несколько карточек»."""
+    if r.status == AMBIGUOUS and len(r.candidates) == 1:
+        return "Есть похожая карточка, но уверенности нет — точный товар не определён", "yellow"
+    return TITLES[r.status]
+
+
+def print_error(path: Path, err: str | Exception) -> None:
+    console.print()
+    console.print(Panel.fit(f"[bold red]Не удалось обработать файл[/]\n{err}", subtitle=Path(path).name))
+
+
 def print_result(r: Result, debug: bool = False) -> None:
-    title, color = TITLES[r.status]
+    title, color = title_for(r)
     console.print()
     console.print(Panel.fit(f"[bold {color}]{title}[/]", subtitle=f"{Path(r.query).name} · {r.seconds:.1f} с"))
     for i, c in enumerate(r.candidates, 1):
-        prefix = "" if r.status == FOUND else f"Вариант {i}. "
+        prefix = "" if r.status == FOUND or len(r.candidates) == 1 else f"Вариант {i}. "
         console.print(f"[bold]{prefix}{c.name}[/]")
         console.print(f"  Артикул: [cyan]{c.nm}[/]")
         console.print(f"  Ссылка:  [link={c.link}]{c.link}[/link]")
@@ -91,10 +103,10 @@ def write_html(r: Result, open_browser: bool = True) -> Path:
     REPORTS.mkdir(exist_ok=True)
     cands = [dict(vars(c), img=_data_uri(load_rgb(DATA / c.image))) for c in r.candidates]
     page = HTML.render(
-        title=TITLES[r.status][0], status=r.status, qname=Path(r.query).name,
+        title=title_for(r)[0], status=r.status, qname=Path(r.query).name,
         seconds=f"{r.seconds:.1f}", query_img=_data_uri(load_rgb(r.query)),
         qviews=[(n, _data_uri(v, 200)) for n, v in r.query_views.items()],
-        cands=cands, many=r.status != FOUND, ranking=r.ranking,
+        cands=cands, many=len(cands) > 1, ranking=r.ranking,
     )
     out = REPORTS / f"{Path(r.query).stem}.html"
     out.write_text(page, encoding="utf-8")

@@ -42,14 +42,21 @@ def search_cmd(
     debug: bool = typer.Option(False, "--debug", help="Показать top-5 со сходством"),
 ):
     """Найти игрушку по фото."""
-    from .report import console, print_result, write_html
+    from PIL import UnidentifiedImageError
+
+    from .report import console, print_error, print_result, write_html
     from .search import Engine
 
     with console.status("Загружаю модели и индекс…"):
         engine = Engine()
     for p in photos:
-        with console.status(f"Ищу {p.name}…"):
-            r = engine.search(p)
+        try:
+            with console.status(f"Ищу {p.name}…"):
+                r = engine.search(p)
+        except (UnidentifiedImageError, OSError, ValueError) as e:
+            msg = "это не изображение или формат не поддерживается" if isinstance(e, UnidentifiedImageError) else str(e)
+            print_error(p, msg)
+            continue
         print_result(r, debug)
         out = write_html(r, open_browser=not no_open)
         console.print(f"[dim]Отчёт: {out}[/]")
